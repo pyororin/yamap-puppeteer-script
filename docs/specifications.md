@@ -48,7 +48,7 @@
 | 要素名 | セレクタ | 備考 |
 | :--- | :--- | :--- |
 | メールアドレス入力 | `input[name="email"]` | |
-| パスワード入力 | `input[name="***REMOVED_PASSWORD***"]` | |
+| パスワード入力 | `input[name="password"]` | |
 | ログインボタン | `button[type="submit"]` | JavaScriptでクリック (`document.querySelector(...).click()`) |
 
 ### 4.2. タイムラインページ (`/timeline`)
