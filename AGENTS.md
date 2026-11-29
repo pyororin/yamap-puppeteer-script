@@ -16,7 +16,7 @@
     `.env` ファイルの中身:
     ```
     YAMAP_EMAIL="your_email@example.com"
-    YAMAP_PASSWORD="your_***REMOVED_PASSWORD***"
+    YAMAP_PASSWORD="your_password"
     TIMELINE_POST_COUNT_TO_PROCESS=30
     ACTIVITIES_POST_COUNT_TO_PROCESS=100
     ```
@@ -76,7 +76,7 @@
 
     現在依存しているセレクタは以下です。いずれも `aria-label` / `data-testid` / `href` を手がかりにしています。
 
-    -   ログインフォーム (`input[name="email"]`, `input[name="***REMOVED_PASSWORD***"]`)
+    -   ログインフォーム (`input[name="email"]`, `input[name="password"]`)
     -   ログインボタン (XPath: `//button[span[text()='ログイン']]`)
     -   活動記録へのリンク (`a[href^="/activities/"]`)
     -   絵文字リアクションボタン (`button[aria-label="絵文字をおくる"]`)

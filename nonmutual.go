@@ -64,14 +64,14 @@ func setupBrowser(total, operation time.Duration) (context.Context, context.Canc
 // loginForFollowActions は環境変数を読み、ログインまで済ませる。
 func loginForFollowActions(ctx context.Context) error {
 	email := os.Getenv("YAMAP_EMAIL")
-	***REMOVED_PASSWORD*** := os.Getenv("YAMAP_PASSWORD")
-	if email == "" || ***REMOVED_PASSWORD*** == "" {
+	password := os.Getenv("YAMAP_PASSWORD")
+	if email == "" || password == "" {
 		return fmt.Errorf("環境変数 YAMAP_EMAIL, YAMAP_PASSWORD を設定してください")
 	}
 
 	log.Println("ログイン処理を開始します...")
 	start := time.Now()
-	if err := login(ctx, email, ***REMOVED_PASSWORD***, false); err != nil {
+	if err := login(ctx, email, password, false); err != nil {
 		return fmt.Errorf("ログインに失敗しました: %w", err)
 	}
 	log.Printf("ログイン成功。処理時間: %s", time.Since(start))

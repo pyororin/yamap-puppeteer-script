@@ -100,9 +100,9 @@ func runActivitiesReaction(singleURL string) {
 
 	log.Println("環境変数を読み込んでいます...")
 	email := os.Getenv("YAMAP_EMAIL")
-	***REMOVED_PASSWORD*** := os.Getenv("YAMAP_PASSWORD")
+	password := os.Getenv("YAMAP_PASSWORD")
 	postCountStr := os.Getenv("ACTIVITIES_POST_COUNT_TO_PROCESS")
-	if email == "" || ***REMOVED_PASSWORD*** == "" || postCountStr == "" {
+	if email == "" || password == "" || postCountStr == "" {
 		log.Fatal("環境変数 YAMAP_EMAIL, YAMAP_PASSWORD, ACTIVITIES_POST_COUNT_TO_PROCESS を設定してください。")
 	}
 	postCount, err := strconv.Atoi(postCountStr)
@@ -114,7 +114,7 @@ func runActivitiesReaction(singleURL string) {
 	log.Println("ログイン処理を開始します...")
 	loginStartTime := time.Now()
 	// login関数はタイムラインへの遷移をハードコーディングしているので、ここではfalseを渡して遷移をスキップさせる
-	if err := login(ctx, email, ***REMOVED_PASSWORD***, false); err != nil {
+	if err := login(ctx, email, password, false); err != nil {
 		log.Fatalf("ログインに失敗しました: %v", err)
 	}
 	log.Printf("ログイン成功。処理時間: %s", time.Since(loginStartTime))
@@ -289,9 +289,9 @@ func runTimelineReaction() {
 
 	log.Println("環境変数を読み込んでいます...")
 	email := os.Getenv("YAMAP_EMAIL")
-	***REMOVED_PASSWORD*** := os.Getenv("YAMAP_PASSWORD")
+	password := os.Getenv("YAMAP_PASSWORD")
 	postCountStr := os.Getenv("TIMELINE_POST_COUNT_TO_PROCESS")
-	if email == "" || ***REMOVED_PASSWORD*** == "" || postCountStr == "" {
+	if email == "" || password == "" || postCountStr == "" {
 		log.Fatal("環境変数 YAMAP_EMAIL, YAMAP_PASSWORD, TIMELINE_POST_COUNT_TO_PROCESS を設定してください。")
 	}
 	postCount, err := strconv.Atoi(postCountStr)
@@ -302,7 +302,7 @@ func runTimelineReaction() {
 
 	log.Println("ログイン処理を開始します...")
 	loginStartTime := time.Now()
-	if err := login(ctx, email, ***REMOVED_PASSWORD***, true); err != nil {
+	if err := login(ctx, email, password, true); err != nil {
 		log.Fatalf("ログインに失敗しました: %v", err)
 	}
 	log.Printf("ログイン成功。処理時間: %s", time.Since(loginStartTime))
@@ -329,7 +329,7 @@ func runTimelineReaction() {
 	printDependencies()
 }
 
-func login(ctx context.Context, email, ***REMOVED_PASSWORD*** string, navigateToTimeline bool) error {
+func login(ctx context.Context, email, password string, navigateToTimeline bool) error {
 	log.Println("ログインページに移動し、フォームを入力します...")
 	if err := chromedp.Run(ctx,
 		chromedp.EmulateViewport(1920, 1080),
@@ -337,8 +337,8 @@ func login(ctx context.Context, email, ***REMOVED_PASSWORD*** string, navigateTo
 		chromedp.WaitVisible(`input[name="email"]`),
 		chromedp.Click(`input[name="email"]`),
 		chromedp.SendKeys(`input[name="email"]`, email),
-		chromedp.Click(`input[name="***REMOVED_PASSWORD***"]`),
-		chromedp.SendKeys(`input[name="***REMOVED_PASSWORD***"]`, ***REMOVED_PASSWORD***),
+		chromedp.Click(`input[name="password"]`),
+		chromedp.SendKeys(`input[name="password"]`, password),
 	); err != nil {
 		return fmt.Errorf("フォーム入力に失敗: %w", err)
 	}
@@ -683,15 +683,15 @@ func runFollowBack() {
 
 	log.Println("環境変数を読み込んでいます...")
 	email := os.Getenv("YAMAP_EMAIL")
-	***REMOVED_PASSWORD*** := os.Getenv("YAMAP_PASSWORD")
-	if email == "" || ***REMOVED_PASSWORD*** == "" {
+	password := os.Getenv("YAMAP_PASSWORD")
+	if email == "" || password == "" {
 		log.Fatal("環境変数 YAMAP_EMAIL, YAMAP_PASSWORD を設定してください。")
 	}
 	log.Println("環境変数の読み込み完了。")
 
 	log.Println("ログイン処理を開始します...")
 	loginStartTime := time.Now()
-	if err := login(ctx, email, ***REMOVED_PASSWORD***, false); err != nil {
+	if err := login(ctx, email, password, false); err != nil {
 		log.Fatalf("ログインに失敗しました: %v", err)
 	}
 	log.Printf("ログイン成功。処理時間: %s", time.Since(loginStartTime))

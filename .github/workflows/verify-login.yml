@@ -40,11 +40,11 @@ jobs:
           )
 
           func main() {
-          	email, ***REMOVED_PASSWORD*** := os.Getenv("YAMAP_EMAIL"), os.Getenv("YAMAP_PASSWORD")
-          	if email == "" || ***REMOVED_PASSWORD*** == "" {
+          	email, password := os.Getenv("YAMAP_EMAIL"), os.Getenv("YAMAP_PASSWORD")
+          	if email == "" || password == "" {
           		log.Fatal("NG: YAMAP_EMAIL / YAMAP_PASSWORD が未設定です")
           	}
-          	log.Printf("入力値の長さ: email=%d文字 ***REMOVED_PASSWORD***=%d文字", len([]rune(email)), len([]rune(***REMOVED_PASSWORD***)))
+          	log.Printf("入力値の長さ: email=%d文字 password=%d文字", len([]rune(email)), len([]rune(password)))
 
           	opts := append(chromedp.DefaultExecAllocatorOptions[:],
           		chromedp.Headless, chromedp.NoSandbox, chromedp.DisableGPU,
@@ -65,8 +65,8 @@ jobs:
           		chromedp.WaitVisible(`input[name="email"]`),
           		chromedp.Click(`input[name="email"]`),
           		chromedp.SendKeys(`input[name="email"]`, email),
-          		chromedp.Click(`input[name="***REMOVED_PASSWORD***"]`),
-          		chromedp.SendKeys(`input[name="***REMOVED_PASSWORD***"]`, ***REMOVED_PASSWORD***),
+          		chromedp.Click(`input[name="password"]`),
+          		chromedp.SendKeys(`input[name="password"]`, password),
           		chromedp.Evaluate(`document.evaluate("//button[span[text()='ログイン']]", document, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue.click()`, nil),
           		chromedp.Sleep(15*time.Second),
           		chromedp.Navigate("https://yamap.com/timeline"),
