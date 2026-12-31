@@ -76,121 +76,29 @@ jobs:
           	}
 
           	var url, title string
-          	var hasFeed bool
+          	var activityLinks int
           	if err := chromedp.Run(ctx,
           		chromedp.Location(&url),
           		chromedp.Title(&title),
-          		chromedp.Evaluate(`!!document.querySelector('.TimelineList__Feed')`, &hasFeed),
+          		// クラス名はビルドのたびに変わるため、本体と同じく href を手がかりにする
+          		chromedp.Evaluate(`document.querySelectorAll('a[href^="/activities/"]').length`, &activityLinks),
           	); err != nil {
           		log.Fatalf("NG: 状態取得に失敗しました: %v", err)
           	}
           	log.Printf("到達先: url=%s title=%s", url, title)
-          	log.Printf(".TimelineList__Feed の有無: %v", hasFeed)
+          	log.Printf("活動記録へのリンク件数: %d", activityLinks)
 
-          	// データ取得経路が生きているかの確認
-          	var nuxtType string
-          	_ = chromedp.Run(ctx, chromedp.Evaluate(`typeof window.__NUXT__`, &nuxtType))
-          	log.Printf("typeof window.__NUXT__ = %s", nuxtType)
-
-          	var nuxtFeeds string
-          	_ = chromedp.Run(ctx, chromedp.Evaluate(`
-          		(function(){
-          		  try {
-          		    var n = window.__NUXT__;
-          		    if (!n) return "window.__NUXT__ が存在しない";
-          		    var keys = Object.keys(n).slice(0,15).join(",");
-          		    var st = n.state ? Object.keys(n.state).slice(0,25).join(",") : "(state なし)";
-          		    var f = (n.state && n.state.timeline && n.state.timeline.feeds) ? ("feeds件数=" + n.state.timeline.feeds.length) : "state.timeline.feeds なし";
-          		    return "__NUXT__のキー[" + keys + "] / stateのキー[" + st + "] / " + f;
-          		  } catch(e) { return "例外: " + e.message; }
-          		})()`, &nuxtFeeds))
-          	log.Printf("NUXTデータ: %s", nuxtFeeds)
-
-          	var otherState string
-          	_ = chromedp.Run(ctx, chromedp.Evaluate(`
-          		Object.keys(window).filter(k=>/^__(NUXT|NEXT|APOLLO|INITIAL)/i.test(k)).join(", ") || "(該当なし)"`, &otherState))
-          	log.Printf("グローバルの状態オブジェクト: %s", otherState)
-
-          	var activityLinks int
-          	_ = chromedp.Run(ctx, chromedp.Evaluate(`document.querySelectorAll('a[href^="/activities/"]').length`, &activityLinks))
-          	log.Printf("a[href^=\"/activities/\"] の件数: %d", activityLinks)
-
-          	// Apollo キャッシュの構造を調べる（旧 window.__NUXT__.state.timeline.feeds の後継候補）
-          	var apolloTypes string
-          	_ = chromedp.Run(ctx, chromedp.Evaluate(`
-          		(function(){
-          		  try {
-          		    var c = window.__APOLLO_CLIENT__;
-          		    if (!c) return "__APOLLO_CLIENT__ が存在しない";
-          		    var data = c.cache.extract();
-          		    var counts = {};
-          		    Object.values(data).forEach(function(v){
-          		      if (v && v.__typename) counts[v.__typename] = (counts[v.__typename]||0)+1;
-          		    });
-          		    return Object.entries(counts).sort(function(a,b){return b[1]-a[1];})
-          		             .slice(0,25).map(function(e){return e[0]+"="+e[1];}).join(", ");
-          		  } catch(e){ return "例外: " + e.message; }
-          		})()`, &apolloTypes))
-          	log.Printf("Apolloキャッシュの型別件数: %s", apolloTypes)
-
-          	var activityKeys string
-          	_ = chromedp.Run(ctx, chromedp.Evaluate(`
-          		(function(){
-          		  try {
-          		    var data = window.__APOLLO_CLIENT__.cache.extract();
-          		    var k = Object.keys(data).filter(function(k){return /^Activity/i.test(k);});
-          		    if (!k.length) return "Activity で始まるキーなし。全キー例: " + Object.keys(data).slice(0,15).join(", ");
-          		    return "件数=" + k.length + " / 先頭キー=" + k[0] + " / フィールド=" + Object.keys(data[k[0]]).join(",");
-          		  } catch(e){ return "例外: " + e.message; }
-          		})()`, &activityKeys))
-          	log.Printf("Apollo Activity: %s", activityKeys)
-
-          	var reactionInfo string
-          	_ = chromedp.Run(ctx, chromedp.Evaluate(`
-          		(function(){
-          		  try {
-          		    var data = window.__APOLLO_CLIENT__.cache.extract();
-          		    var hit = Object.keys(data).filter(function(k){
-          		      var v = data[k];
-          		      return v && Object.keys(v).some(function(f){return /reaction|reacted|emoji/i.test(f);});
-          		    });
-          		    if (!hit.length) return "リアクション関連フィールドを持つエントリなし";
-          		    var v = data[hit[0]];
-          		    return "該当件数=" + hit.length + " / 例キー=" + hit[0] + " / フィールド=" + Object.keys(v).join(",");
-          		  } catch(e){ return "例外: " + e.message; }
-          		})()`, &reactionInfo))
-          	log.Printf("リアクション情報: %s", reactionInfo)
-
-          	if strings.Contains(title, "認証に失敗") {
+          	if strings.Contains(title, "認証に失敗") || strings.Contains(url, "/login") {
           		log.Fatal("NG: ログインに失敗しました。Secrets の値、または実行元IPのブロックを疑ってください。")
           	}
-          	if !hasFeed {
-          		// セレクタ変更の手がかりを出す
-          		var classes string
-          		_ = chromedp.Run(ctx, chromedp.Evaluate(`
-          			Array.from(new Set(Array.from(document.querySelectorAll('[class]'))
-          			     .flatMap(e=>Array.from(e.classList))
-          			     .filter(c=>/Timeline|Feed|Activity|Article|List|Card|Post/i.test(c)))).slice(0,60).join(", ")`, &classes))
-          		log.Printf("候補クラス名: %s", classes)
-
-          		var testids string
-          		_ = chromedp.Run(ctx, chromedp.Evaluate(`
-          			Array.from(new Set(Array.from(document.querySelectorAll('[data-testid]'))
-          			     .map(e=>e.getAttribute('data-testid')))).slice(0,40).join(", ")`, &testids))
-          		log.Printf("data-testid 一覧: %s", testids)
-
-          		var activityLinks int
-          		_ = chromedp.Run(ctx, chromedp.Evaluate(`document.querySelectorAll('a[href^="/activities/"]').length`, &activityLinks))
-          		log.Printf("a[href^=\"/activities/\"] の件数: %d", activityLinks)
-
-          		var body string
-          		_ = chromedp.Run(ctx, chromedp.Evaluate(`document.body.innerText.slice(0,300)`, &body))
-          		log.Printf("ページ本文の冒頭: %s", strings.ReplaceAll(body, "\n", " / "))
-          		log.Fatal("NG: ログインは通ったがタイムラインのセレクタ .TimelineList__Feed が見つかりません。YAMAP側のHTML構造変更を疑ってください。")
+          	if !strings.Contains(url, "/timeline") || activityLinks == 0 {
+          		log.Fatal("NG: タイムラインの活動記録が見つかりません。go run . -action debug-activity-page などでサイトの構造変更を調査してください。")
           	}
           	log.Println("OK: ログインに成功し、タイムラインを取得できました。")
           }
           GO
           go mod init verify
           go get github.com/chromedp/chromedp@v0.14.1
+          # grep に通しても go run の失敗がジョブの失敗になるようにする
+          set -o pipefail
           go run main.go 2>&1 | grep -vE '"method"|<- \{|-> \{'
